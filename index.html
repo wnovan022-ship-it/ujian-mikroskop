@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ujian Praktikum Mikroskop - Biologi Dasar</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --error: #c0392b;
+            --bg: #ecf0f1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        header h1 { margin: 0; font-size: 1.5rem; }
+        header p { margin: 5px 0 0; opacity: 0.8; font-size: 0.9rem; }
+
+        .exam-info {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #ddd;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .question-container {
+            padding: 25px;
+            min-height: 400px;
+        }
+
+        .question-card {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .question-card.active { display: block; }
+
+        .question-image {
+            text-align: center;
+            margin-bottom: 20px;
+            background: #fdfdfd;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+        }
+
+        .question-image svg {
+            max-width: 100%;
+            height: auto;
+            max-height: 240px;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-weight: 600;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover {
+            background-color: #f0f8ff;
+            border-color: var(--accent);
+        }
+
+        .option-btn.selected {
+            background-color: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .controls {
+            padding: 20px 25px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        button.nav-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .btn-prev { background: #95a5a6; color: white; }
+        .btn-next { background: var(--accent); color: white; }
+        .btn-submit { background: var(--success); color: white; display: none; }
+
+        /* Modal */
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .result-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .score-circle {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .review-mode .option-btn.correct {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+        .review-mode .option-btn.wrong {
+            background-color: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+        .explanation {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 4px;
+            display: none;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Ujian Praktikum Mikroskop</h1>
+        <p>Berdasarkan Modul Praktikum Biologi Dasar</p>
+    </header>
+
+    <div class="exam-info">
+        <span id="progress-text">Soal 1 dari 10</span>
+        <span id="timer">Waktu: 00:00</span>
+    </div>
+
+    <div class="question-container" id="quiz-box"></div>
+
+    <div class="controls">
+        <button class="nav-btn btn-prev" onclick="prevQuestion()" disabled>Sebelumnya</button>
+        <button class="nav-btn btn-next" onclick="nextQuestion()">Selanjutnya</button>
+        <button class="nav-btn btn-submit" onclick="finishExam()">Kumpulkan Jawaban</button>
+    </div>
+</div>
+
+<div class="result-modal" id="resultModal">
+    <div class="result-content">
+        <h2>Hasil Ujian Anda</h2>
+        <div class="score-circle" id="finalScore">0</div>
+        <p id="scoreMessage">Hebat!</p>
+        <button class="nav-btn btn-next" onclick="reviewAnswers()">Lihat Pembahasan</button>
+        <button class="nav-btn btn-prev" onclick="location.reload()">Ulangi Ujian</button>
+    </div>
+</div>
+
+<script>
+    // Asset ilustrasi visual berbasis SVG
+    const svgAssets = {
+        diagramMikroskop: `
+            <svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Basis & Lengan -->
+                <path d="M120 210 L280 210 L260 190 L140 190 Z" fill="#34495e"/>
+                <path d="M230 190 C230 130 260 90 220 50 L180 50" stroke="#34495e" stroke-width="18" fill="none" stroke-linecap="round"/>
+                <!-- Tabung & Okuler -->
+                <rect x="155" y="20" width="22" height="40" fill="#7f8c8d" rx="2"/>
+                <circle cx="166" cy="18" r="14" fill="#2c3e50"/>
+                <text x="166" y="14" font-size="9" fill="#fff" text-anchor="middle">(Okuler)</text>
+                <!-- Revolver & Objektif -->
+                <path d="M145 70 L190 70 L180 85 L155 85 Z" fill="#2c3e50"/>
+                <rect x="150" y="85" width="10" height="25" fill="#e74c3c"/>
+                <rect x="165" y="85" width="12" height="35" fill="#f1c40f"/>
+                <rect x="180" y="85" width="14" height="42" fill="#3498db"/>
+                <!-- Meja & Klip -->
+                <rect x="110" y="130" width="100" height="8" fill="#2c3e50" rx="2"/>
+                <rect x="145" y="128" width="30" height="3" fill="#bdc3c7"/>
+                <!-- Knob Kasar (7) & Knob Halus (8) -->
+                <circle cx="235" cy="155" r="18" fill="#95a5a6" stroke="#2c3e50" stroke-width="2"/>
+                <circle cx="235" cy="155" r="9" fill="#e74c3c" stroke="#c0392b" stroke-width="2"/>
+                <!-- Label Nomor 8 -->
+                <line x1="235" y1="155" x2="310" y2="155" stroke="#e74c3c" stroke-width="2" stroke-dasharray="4"/>
+                <rect x="310" y="140" width="80" height="30" rx="5" fill="#e74c3c"/>
+                <text x="350" y="160" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">No. 8</text>
+            </svg>
+        `,
+        caraMembawa: `
+            <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <rect x="140" y="170" width="120" height="15" fill="#34495e" rx="3"/>
+                <path d="M210 170 C210 110 240 70 190 50" stroke="#34495e" stroke-width="16" fill="none"/>
+                <!-- Tangan 1: Memegang Lengan -->
+                <rect x="200" y="90" width="55" height="22" rx="10" fill="#e67e22"/>
+                <text x="265" y="105" font-size="11" font-weight="bold" fill="#d35400">Tangan 1: Memegang Lengan</text>
+                <!-- Tangan 2: Menyangga Kaki -->
+                <rect x="130" y="185" width="80" height="20" rx="8" fill="#e67e22"/>
+                <text x="220" y="200" font-size="11" font-weight="bold" fill="#d35400">Tangan 2: Menyangga Bagian Bawah</text>
+            </svg>
+        `,
+        binokulerVsMonokuler: `
+            <svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Monokuler -->
+                <g transform="translate(40, 20)">
+                    <rect x="40" y="120" width="60" height="12" fill="#34495e"/>
+                    <path d="M70 120 L70 50 L50 30" stroke="#34495e" stroke-width="8" fill="none"/>
+                    <rect x="40" y="15" width="14" height="20" fill="#7f8c8d" transform="rotate(-30 40 15)"/>
+                    <text x="70" y="155" font-size="12" font-weight="bold" fill="#2c3e50" text-anchor="middle">Monokuler (1 Okuler)</text>
+                </g>
+                <!-- Binokuler -->
+                <g transform="translate(230, 20)">
+                    <rect x="40" y="120" width="60" height="12" fill="#34495e"/>
+                    <path d="M70 120 L70 60" stroke="#34495e" stroke-width="10" fill="none"/>
+                    <!-- Dua Okuler Sejajar -->
+                    <rect x="52" y="15" width="12" height="25" fill="#3498db" transform="rotate(-15 52 15)"/>
+                    <rect x="74" y="15" width="12" height="25" fill="#3498db" transform="rotate(15 74 15)"/>
+                    <text x="70" y="155" font-size="12" font-weight="bold" fill="#2980b9" text-anchor="middle">Binokuler (2 Okuler)</text>
+                </g>
+            </svg>
+        `,
+        posisiAwal: `
+            <svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <rect x="130" y="150" width="140" height="10" fill="#2c3e50" rx="3"/>
+                <text x="200" y="175" font-size="12" font-weight="bold" fill="#e74c3c" text-anchor="middle">▼ Meja di posisi terendah</text>
+                <!-- Objektif terpendek 4x -->
+                <rect x="188" y="40" width="24" height="25" fill="#27ae60" rx="2"/>
+                <text x="200" y="30" font-size="12" font-weight="bold" fill="#27ae60" text-anchor="middle">Objektif 4x (Terlemah)</text>
+                <!-- Jarak aman -->
+                <line x1="200" y1="75" x2="200" y2="140" stroke="#7f8c8d" stroke-width="2" stroke-dasharray="3"/>
+                <text x="215" y="110" font-size="11" fill="#7f8c8d">Jarak Maksimal Aman</text>
+            </svg>
+        `,
+        preparatBasah: `
+            <svg viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Gelas Objek -->
+                <rect x="50" y="120" width="300" height="10" fill="#bdc3c7" stroke="#7f8c8d"/>
+                <!-- Tetesan & Spesimen -->
+                <ellipse cx="190" cy="118" rx="35" ry="5" fill="#3498db" opacity="0.6"/>
+                <!-- Penutup 45 derajat -->
+                <line x1="160" y1="120" x2="225" y2="75" stroke="#2c3e50" stroke-width="4"/>
+                <path d="M 215 120 A 40 40 0 0 0 205 90" stroke="#e67e22" stroke-width="2" fill="none"/>
+                <text x="235" y="95" font-size="13" font-weight="bold" fill="#e67e22">Sudut 45°</text>
+                <text x="200" y="155" font-size="12" fill="#c0392b" font-weight="bold" text-anchor="middle">Mencegah perangkap gelembung udara</text>
+            </svg>
+        `,
+        hurufETerbalik: `
+            <svg viewBox="0 0 400 190" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Posisi Asli -->
+                <g transform="translate(80, 20)">
+                    <rect x="0" y="10" width="100" height="100" fill="#fff" stroke="#bdc3c7" stroke-width="2" rx="8"/>
+                    <text x="50" y="78" font-size="65" font-family="serif" font-weight="bold" fill="#2c3e50" text-anchor="middle">e</text>
+                    <text x="50" y="130" font-size="12" font-weight="bold" fill="#7f8c8d" text-anchor="middle">Posisi Asli di Meja</text>
+                </g>
+                <!-- Panah Transisi -->
+                <text x="200" y="80" font-size="24" fill="#3498db" text-anchor="middle">➔</text>
+                <!-- Hasil di Mikroskop -->
+                <g transform="translate(220, 20)">
+                    <circle cx="50" cy="60" r="50" fill="#fff" stroke="#3498db" stroke-width="3"/>
+                    <!-- Huruf e terbalik 180 derajat -->
+                    <g transform="rotate(180 50 60)">
+                        <text x="50" y="78" font-size="65" font-family="serif" font-weight="bold" fill="#2c3e50" text-anchor="middle">e</text>
+                    </g>
+                    <text x="50" y="130" font-size="12" font-weight="bold" fill="#2980b9" text-anchor="middle">Tampak di Okuler</text>
+                </g>
+            </svg>
+        `,
+        kalibrasiMikrometer: `
+            <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Skala Objektif -->
+                <line x1="40" y1="60" x2="380" y2="60" stroke="#2c3e50" stroke-width="2"/>
+                <text x="40" y="45" font-size="11" font-weight="bold" fill="#27ae60">Skala Objektif (1 skala = 10 µm)</text>
+                <!-- Garis Skala Objektif -->
+                <line x1="50" y1="50" x2="50" y2="70" stroke="#27ae60" stroke-width="3"/>
+                <line x1="150" y1="55" x2="150" y2="65" stroke="#2c3e50" stroke-width="2"/>
+                <line x1="250" y1="55" x2="250" y2="65" stroke="#2c3e50" stroke-width="2"/>
+                <line x1="350" y1="50" x2="350" y2="70" stroke="#27ae60" stroke-width="3"/>
+                <!-- Skala Okuler -->
+                <line x1="40" y1="110" x2="380" y2="110" stroke="#2c3e50" stroke-width="2"/>
+                <text x="40" y="145" font-size="11" font-weight="bold" fill="#e74c3c">Skala Okuler (38 Skala berhimpit)</text>
+                <line x1="50" y1="100" x2="50" y2="120" stroke="#e74c3c" stroke-width="3"/>
+                <line x1="350" y1="100" x2="350" y2="120" stroke="#e74c3c" stroke-width="3"/>
+                <!-- Garis Berhimpit Titik A dan Titik B -->
+                <line x1="50" y1="40" x2="50" y2="130" stroke="#f39c12" stroke-width="2" stroke-dasharray="3"/>
+                <line x1="350" y1="40" x2="350" y2="130" stroke="#f39c12" stroke-width="2" stroke-dasharray="3"/>
+                <text x="200" y="90" font-size="12" font-weight="bold" fill="#f39c12" text-anchor="middle">10 Skala Objektif = 38 Skala Okuler</text>
+            </svg>
+        `,
+        kondensorDiafragma: `
+            <svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Sinar Lampu -->
+                <polygon points="200,180 150,110 250,110" fill="#f1c40f" opacity="0.4"/>
+                <circle cx="200" cy="180" r="12" fill="#f39c12"/>
+                <!-- Kondensor -->
+                <ellipse cx="200" cy="110" rx="45" ry="12" fill="#3498db"/>
+                <text x="290" y="115" font-size="12" font-weight="bold" fill="#2980b9">Kondensor (Fokus Sinar)</text>
+                <!-- Sinar Terfokus ke Preparat -->
+                <polygon points="170,110 200,50 230,110" fill="#f1c40f" opacity="0.7"/>
+                <!-- Preparat -->
+                <rect x="130" y="48" width="140" height="6" fill="#34495e"/>
+                <text x="200" y="35" font-size="12" font-weight="bold" fill="#2c3e50" text-anchor="middle">Kaca Preparat</text>
+            </svg>
+        `,
+        minyakImersi: `
+            <svg viewBox="0 0 400 190" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <!-- Lensa 100x -->
+                <rect x="175" y="20" width="50" height="60" fill="#2c3e50" rx="4"/>
+                <rect x="180" y="60" width="40" height="8" fill="#f1c40f"/>
+                <text x="200" y="50" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">100x</text>
+                <!-- Minyak Imersi -->
+                <ellipse cx="200" cy="98" rx="20" ry="10" fill="#f39c12" opacity="0.85"/>
+                <text x="270" y="102" font-size="12" font-weight="bold" fill="#d35400">Minyak Imersi</text>
+                <!-- Cover Glass & Preparat -->
+                <rect x="120" y="108" width="160" height="5" fill="#3498db"/>
+                <rect x="100" y="116" width="200" height="10" fill="#bdc3c7"/>
+                <text x="200" y="150" font-size="11" fill="#7f8c8d" text-anchor="middle">Mencegah pembiasan cahaya berlebih pada perbesaran kuat</text>
+            </svg>
+        `,
+        penyimpanan: `
+            <svg viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f8fafc"/>
+                <rect x="120" y="140" width="160" height="12" fill="#34495e" rx="3"/>
+                <!-- Ceklis Standar -->
+                <circle cx="150" cy="50" r="14" fill="#27ae60"/>
+                <text x="150" y="55" font-size="16" font-weight="bold" fill="#fff" text-anchor="middle">✓</text>
+                <text x="175" y="55" font-size="13" font-weight="bold" fill="#2c3e50">Objektif 4x terpasang lurus</text>
+
+                <circle cx="150" cy="90" r="14" fill="#27ae60"/>
+                <text x="150" y="95" font-size="16" font-weight="bold" fill="#fff" text-anchor="middle">✓</text>
+                <text x="175" y="95" font-size="13" font-weight="bold" fill="#2c3e50">Meja objek posisi terendah</text>
+            </svg>
+        `
+    };
+
+    const questions = [
+        {
+            q: "Perhatikan diagram mikroskop berikut. Bagian bernomor (8) yang berfungsi untuk mempertajam fokus bayangan secara halus adalah...",
+            svg: svgAssets.diagramMikroskop,
+            options: ["Pengatur Meja Objek (Makrometer)", "Mikrometer (Pengatur Halus)", "Kondensor", "Revolver"],
+            answer: 1,
+            exp: "Nomor 8 menunjuk ke mikrometer (fine focus knob) yang berfungsi menggerakkan meja/lensa secara presisi untuk mempertajam fokus objek."
+        },
+        {
+            q: "Perhatikan ilustrasi cara membawa mikroskop di bawah ini. Manakah prosedur yang paling BENAR?",
+            svg: svgAssets.caraMembawa,
+            options: ["Dibawa dengan satu tangan pada bagian lengan.", "Dipegang pada bagian meja objek agar seimbang.", "Satu tangan memegang erat lengan mikroskop, tangan lain menopang bagian kaki/dasar.", "Dipegang pada bagian tabung okuler."],
+            answer: 2,
+            exp: "Satu tangan memegang erat bagian lengan (arm) dan tangan lainnya menyangga bagian dasar/kaki (base) agar tidak jatuh."
+        },
+        {
+            q: "Berdasarkan ilustrasi perbandingan berikut, apa perbedaan mendasar antara mikroskop Binokuler dan Monokuler?",
+            svg: svgAssets.binokulerVsMonokuler,
+            options: ["Binokuler memiliki 2 lensa okuler, Monokuler hanya 1 lensa okuler.", "Binokuler tidak memiliki pengatur fokus.", "Monokuler memiliki lensa objektif lebih banyak.", "Binokuler tidak menggunakan sumber cahaya."],
+            answer: 0,
+            exp: "Mikroskop binokuler memiliki dua tabung okuler untuk diamati dengan kedua mata secara serentak."
+        },
+        {
+            q: "Sebelum menyalakan lampu dan menaruh preparat, posisi awal meja dan lensa objektif yang aman adalah...",
+            svg: svgAssets.posisiAwal,
+            options: ["Meja posisi paling atas dan lensa objektif 100x.", "Lensa objektif dilepas terlebih dahulu.", "Meja mikroskop pada posisi terendah dan lensa objektif pada perbesaran paling lemah (4x).", "Menempelkan lensa objektif ke kaca meja."],
+            answer: 2,
+            exp: "Menurunkan meja ke batas terendah dan memilih lensa 4x mencegah lensa berbenturan langsung dengan preparat saat persiapan awal."
+        },
+        {
+            q: "Perhatikan pembuatan preparat basah berikut. Mengapa kaca penutup (cover glass) diturunkan membentuk sudut 45 derajat?",
+            svg: svgAssets.preparatBasah,
+            options: ["Agar larutan pewarna cepat kering.", "Menghindari timbulnya gelembung udara di bawah cover glass.", "Supaya preparat merekat permanen.", "Memperbesar ukuran objek pengamatan."],
+            answer: 1,
+            exp: "Penurunan cover glass perlahan dengan sudut 45° mendorong udara keluar sehingga tidak terbentuk gelembung yang menghalangi pandangan mikroskop."
+        },
+        {
+            q: "Jika preparat potongan huruf 'e' diletakkan secara normal di meja objek, bagaimanakah sifat bayangan yang terlihat pada okuler?",
+            svg: svgAssets.hurufETerbalik,
+            options: ["Sama tegak dan maya.", "Terbalik secara vertikal dan horizontal (inverted & reversed).", "Hanya terbalik horizontal saja.", "Ukurannya mengecil."],
+            answer: 1,
+            exp: "Optik mikroskop cahaya memproyeksikan bayangan yang bersifat maya, diperbesar, dan terbalik 180 derajat (terbalik atas-bawah dan kiri-kanan)."
+        },
+        {
+            q: "Soal Kalibrasi: 38 skala mikrometer okuler berhimpit dengan 10 skala mikrometer objektif. Jika 1 skala objektif = 10 µm, berapakah nilai 1 skala okuler?",
+            svg: svgAssets.kalibrasiMikrometer,
+            options: ["1.00 µm", "2.63 µm", "3.80 µm", "10.00 µm"],
+            answer: 1,
+            exp: "Perhitungan: (10 skala objektif × 10 µm) / 38 skala okuler = 100 / 38 = 2.63 µm per skala okuler."
+        },
+        {
+            q: "Perhatikan sistem pengarah berkas sinar berikut. Apa fungsi utama dari Kondensor?",
+            svg: svgAssets.kondensorDiafragma,
+            options: ["Memperbesar bayangan objek.", "Mengumpulkan dan memfokuskan berkas cahaya menuju preparat.", "Menjepit kaca preparat.", "Memutar pilihan lensa objektif."],
+            answer: 1,
+            exp: "Kondensor berfungsi memusatkan dan mengarahkan cahaya lampu langsung ke bidang fokus preparat."
+        },
+        {
+            q: "Pada penggunaan lensa objektif pembesaran kuat (100x), cairan apakah yang WAJIB diteteskan di atas cover glass?",
+            svg: svgAssets.minyakImersi,
+            options: ["Alkohol 70%", "Akuades", "Minyak Imersi (Immersion Oil)", "Larutan Yodium"],
+            answer: 2,
+            exp: "Minyak imersi memiliki indeks bias mendekati kaca (n ≈ 1.515), meminimalkan pembiasan cahaya di udara agar resolusi perbesaran 100x tetap jernih."
+        },
+        {
+            q: "Prosedur penyimpanan mikroskop yang benar setelah selesai praktikum adalah...",
+            svg: svgAssets.penyimpanan,
+            options: ["Meninggalkan preparat tetap terpasang di meja.", "Menurunkan meja objek dan memutar revolver ke perbesaran lensa terlemah (4x).", "Mencabut kabel tanpa mematikan saklar terlebih dahulu.", "Menaikkan meja objek setinggi-tingginya."],
+            answer: 1,
+            exp: "Sebelum disimpan, bersihkan seluruh bagian, putar lensa objektif ke perbesaran terkecil (4x), dan turunkan meja objek ke posisi terendah demi keamanan komponen optik."
+        }
+    ];
+
+    let currentQuestion = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let timerInterval;
+    let seconds = 0;
+
+    function initQuiz() {
+        renderQuestion();
+        startTimer();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            seconds++;
+            const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const secs = (seconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer').innerText = `Waktu: ${mins}:${secs}`;
+        }, 1000);
+    }
+
+    function renderQuestion() {
+        const container = document.getElementById('quiz-box');
+        const q = questions[currentQuestion];
+        
+        let imgHTML = '';
+        if (q.svg) {
+            imgHTML = `<div class="question-image">${q.svg}</div>`;
+        }
+
+        let html = `
+            <div class="question-card active">
+                ${imgHTML}
+                <div class="question-text">${currentQuestion + 1}. ${q.q}</div>
+                <div class="options-grid">
+        `;
+
+        q.options.forEach((opt, index) => {
+            const isSelected = userAnswers[currentQuestion] === index ? 'selected' : '';
+            html += `<button class="option-btn ${isSelected}" onclick="selectOption(${index})">${String.fromCharCode(65+index)}. ${opt}</button>`;
+        });
+
+        html += `</div></div>`;
+        container.innerHTML = html;
+
+        document.getElementById('progress-text').innerText = `Soal ${currentQuestion + 1} dari ${questions.length}`;
+        document.querySelector('.btn-prev').disabled = currentQuestion === 0;
+        
+        if (currentQuestion === questions.length - 1) {
+            document.querySelector('.btn-next').style.display = 'none';
+            document.querySelector('.btn-submit').style.display = 'block';
+        } else {
+            document.querySelector('.btn-next').style.display = 'block';
+            document.querySelector('.btn-submit').style.display = 'none';
+        }
+    }
+
+    function selectOption(index) {
+        userAnswers[currentQuestion] = index;
+        renderQuestion();
+    }
+
+    function nextQuestion() {
+        if (currentQuestion < questions.length - 1) {
+            currentQuestion++;
+            renderQuestion();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestion > 0) {
+            currentQuestion--;
+            renderQuestion();
+        }
+    }
+
+    function finishExam() {
+        clearInterval(timerInterval);
+        
+        let score = 0;
+        questions.forEach((q, i) => {
+            if (userAnswers[i] === q.answer) score++;
+        });
+
+        const finalScore = Math.round((score / questions.length) * 100);
+        document.getElementById('finalScore').innerText = finalScore;
+        
+        let msg = "";
+        if (finalScore >= 80) msg = "Luar Biasa! Anda sangat menguasai materi praktikum mikroskop.";
+        else if (finalScore >= 60) msg = "Bagus! Namun perlu mengulas kembali bagian kalibrasi dan prosedur preparat.";
+        else msg = "Silakan pelajari kembali modul prosedur dan bagian mikroskop.";
+        
+        document.getElementById('scoreMessage').innerText = msg;
+        document.getElementById('resultModal').style.display = 'flex';
+    }
+
+    function reviewAnswers() {
+        document.getElementById('resultModal').style.display = 'none';
+        document.querySelector('.controls').style.display = 'none';
+        document.querySelector('.exam-info').style.display = 'none';
+        
+        const container = document.getElementById('quiz-box');
+        container.classList.add('review-mode');
+        
+        let html = "<h2 style='text-align:center; color:#2c3e50;'>Pembahasan Soal</h2>";
+        
+        questions.forEach((q, i) => {
+            const isCorrect = userAnswers[i] === q.answer;
+            const statusColor = isCorrect ? "green" : "red";
+            
+            let imgHTML = '';
+            if (q.svg) {
+                imgHTML = `<div class="question-image">${q.svg}</div>`;
+            }
+
+            html += `
+                <div class="question-card active" style="margin-bottom: 30px; border-bottom: 1px solid #eee; padding-bottom: 20px;">
+                    ${imgHTML}
+                    <div class="question-text" style="color:${statusColor}">
+                        <strong>${i+1}. ${q.q}</strong> 
+                        ${isCorrect ? '✅' : '❌'}
+                    </div>
+                    <div class="options-grid">
+            `;
+            
+            q.options.forEach((opt, idx) => {
+                let className = "option-btn";
+                if (idx === q.answer) className += " correct";
+                else if (idx === userAnswers[i] && !isCorrect) className += " wrong";
+                
+                html += `<div class="${className}">${String.fromCharCode(65+idx)}. ${opt}</div>`;
+            });
+            
+            html += `
+                    </div>
+                    <div class="explanation" style="display:block">
+                        <strong>Penjelasan:</strong> ${q.exp}
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        window.scrollTo(0,0);
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
